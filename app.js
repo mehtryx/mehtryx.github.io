@@ -1,4 +1,4 @@
-// Smart Habit Tracker (vanilla JS)
+// Smart Habit Tracker (vanilla JS) with custom modals (no <dialog> dependency)
 const $ = (sel, el = document) => el.querySelector(sel);
 const $$ = (sel, el = document) => Array.from(el.querySelectorAll(sel));
 
@@ -48,40 +48,27 @@ const todayStats = $('#todayStats');
 const habitsList = $('#habitsList');
 const studyList = $('#studyList');
 
-const habitDlg = $('#habitDialog');
 const hName = $('#hName');
 const hGoal = $('#hGoal');
 const hType = $('#hType');
 const hInterval = $('#hInterval');
 
-const studyDlg = $('#studyDialog');
 const sName = $('#sName');
 const sGoal = $('#sGoal');
 
 // --- Time helpers
-function toMinutes(t) {
-  const [h, m] = t.split(':').map(Number);
-  return h * 60 + m;
-}
-function minutesUntil(nowMin, targetMin) {
-  let d = targetMin - nowMin;
-  if (d < 0) d += 24 * 60;
-  return d;
-}
+function toMinutes(t) { const [h, m] = t.split(':').map(Number); return h * 60 + m; }
 function getAwakeRemainingMinutes() {
   const now = new Date();
   const nowMin = now.getHours() * 60 + now.getMinutes();
-  const sleepMin = toMinutes(state.wake) < toMinutes(state.sleep) ? toMinutes(state.sleep) : toMinutes(state.sleep) + 24*60;
-  const cur = toMinutes(state.wake) <= nowMin && nowMin < toMinutes(state.sleep) ? nowMin : nowMin + 24*60; // simple wrap
-  const rem = Math.max(0, sleepMin - cur);
-  return rem;
+  const wakeMin = toMinutes(state.wake), sleepMin = toMinutes(state.sleep);
+  let rem = sleepMin - nowMin;
+  if (nowMin > sleepMin) rem += 24*60;
+  if (nowMin < wakeMin) rem = sleepMin - wakeMin;
+  return Math.max(0, rem);
 }
-function addMinutes(date, mins) {
-  return new Date(date.getTime() + mins*60000);
-}
-function fmtTime(date) {
-  return date.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'});
-}
+function addMinutes(date, mins) { return new Date(date.getTime() + mins*60000); }
+function fmtTime(date) { return date.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'}); }
 function getISOWeek(d) {
   const date = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
   const dayNum = date.getUTCDay() || 7;
@@ -92,14 +79,11 @@ function getISOWeek(d) {
 
 // --- Render
 function render() {
-  // Settings
   $('#wakeTime').value = state.wake;
   $('#sleepTime').value = state.sleep;
 
-  // Today stats
   todayStats.innerHTML = '';
   for (const h of state.habits) {
-    const left = Math.max(0, (h.goal ?? 0) - (h.count ?? 0));
     const div = document.createElement('div');
     div.className = 'habit';
     div.innerHTML = \`
@@ -113,7 +97,6 @@ function render() {
     todayStats.appendChild(div);
   }
 
-  // Habit buttons
   habitsList.innerHTML = '';
   for (const h of state.habits) {
     const tpl = document.importNode($('#habitTpl').content, true);
@@ -126,7 +109,6 @@ function render() {
     habitsList.appendChild(tpl);
   }
 
-  // Study
   studyList.innerHTML = '';
   for (const s of state.study) {
     const tpl = document.importNode($('#studyTpl').content, true);
@@ -146,7 +128,7 @@ function nextHint(h) {
     const remaining = Math.max(0, (h.goal ?? 0) - (h.count ?? 0));
     if (remaining === 0) return 'Goal met 🎉';
     const awakeRem = getAwakeRemainingMinutes();
-    const estInterval = Math.max(15, Math.floor(awakeRem / remaining)); // spread evenly, min 15m
+    const estInterval = Math.max(15, Math.floor(awakeRem / remaining));
     const nextTime = fmtTime(addMinutes(now, estInterval));
     return \`\${remaining} left · next ~ \${nextTime}\`;
   } else {
@@ -157,16 +139,13 @@ function nextHint(h) {
     return diff <= 0 ? 'Due now' : \`Next in \${diff} min (\${fmtTime(due)})\`;
   }
 }
-
 function studyHint(s) {
   const remaining = Math.max(0, s.weeklyGoal - s.count);
   if (remaining === 0) return 'Weekly goal met 🎓';
-  // distribute sessions across remaining days of week
   const today = new Date();
-  const day = today.getDay(); // 0 Sun .. 6 Sat
-  const daysLeft = 7 - (day === 0 ? 7 : day);
+  const day = today.getDay();
+  const daysLeft = 6 - day;
   const spacing = Math.max(1, Math.floor(daysLeft / remaining));
-  // suggest today if enough spacing passed since last
   let suggestIn = 0;
   if (s.lastAction) {
     const last = new Date(s.lastAction);
@@ -189,7 +168,6 @@ function logHabit(id) {
   render();
   scheduleInlineReminder(h);
 }
-
 function resetHabit(id) {
   const h = state.habits.find(x => x.id === id);
   if (!h) return;
@@ -198,7 +176,6 @@ function resetHabit(id) {
   save('habit-state', state);
   render();
 }
-
 function logStudy(id) {
   const s = state.study.find(x => x.id === id);
   if (!s) return;
@@ -208,7 +185,6 @@ function logStudy(id) {
   save('habit-state', state);
   render();
 }
-
 function resetStudy(id) {
   const s = state.study.find(x => x.id === id);
   if (!s) return;
@@ -218,10 +194,31 @@ function resetStudy(id) {
   render();
 }
 
-// --- Settings & dialogs
+// --- Modal helpers
+function openModal(id){
+  const m = document.getElementById(id);
+  if (!m) return;
+  m.hidden = false;
+  const firstInput = m.querySelector('input,select,button');
+  if (firstInput) firstInput.focus();
+}
+function closeModal(id){
+  const m = document.getElementById(id);
+  if (!m) return;
+  m.hidden = true;
+}
+document.addEventListener('click', (e) => {
+  const closeId = e.target.getAttribute('data-close');
+  if (closeId) closeModal(closeId);
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') { closeModal('habitModal'); closeModal('studyModal'); }
+});
+
+// --- Settings & buttons
 $('#addHabitBtn').addEventListener('click', () => {
   hName.value = ''; hGoal.value = 8; hType.value = 'count'; hInterval.value = 60;
-  habitDlg.showModal();
+  openModal('habitModal');
 });
 $('#saveHabit').addEventListener('click', () => {
   const id = hName.value.toLowerCase().replace(/\s+/g, '_');
@@ -232,18 +229,15 @@ $('#saveHabit').addEventListener('click', () => {
     lastAction: existing?.lastAction ?? null
   };
   if (hType.value === 'interval') obj.intervalMins = Number(hInterval.value) || 60;
-  if (existing) {
-    Object.assign(existing, obj);
-  } else {
-    state.habits.push(obj);
-  }
+  if (existing) Object.assign(existing, obj);
+  else state.habits.push(obj);
   save('habit-state', state);
   render();
+  closeModal('habitModal');
 });
-
 $('#addStudyBtn').addEventListener('click', () => {
   sName.value=''; sGoal.value=3;
-  studyDlg.showModal();
+  openModal('studyModal');
 });
 $('#saveStudy').addEventListener('click', () => {
   const id = sName.value.toLowerCase().replace(/\s+/g, '_');
@@ -253,6 +247,7 @@ $('#saveStudy').addEventListener('click', () => {
   else state.study.push(obj);
   save('habit-state', state);
   render();
+  closeModal('studyModal');
 });
 
 $('#saveTimes').addEventListener('click', () => {
@@ -263,22 +258,18 @@ $('#saveTimes').addEventListener('click', () => {
   tapNotify('Settings', 'Wake/Sleep times saved.');
 });
 
-// --- Notifications (inline – app must be open)
+// --- Notifications (inline)
 $('#enableNotifs').addEventListener('click', async () => {
   if (!('Notification' in window)) return alert('Notifications not supported.');
   const perm = await Notification.requestPermission();
   if (perm !== 'granted') return alert('Notifications blocked.');
   new Notification('Notifications enabled', { body: 'I will remind you while the app is open.' });
 });
-
 function tapNotify(title, body) {
-  if (document.hidden) return; // avoid rude popups
-  try {
-    if (Notification.permission === 'granted') new Notification(title, { body });
-  } catch {}
+  try { if (Notification.permission === 'granted') new Notification(title, { body }); } catch {}
 }
 
-// Schedule soft reminders with setTimeout while the tab is open
+// --- Soft reminders while tab is open
 let timers = [];
 function clearTimers(){ timers.forEach(t=>clearTimeout(t)); timers = []; }
 function scheduleAll() {
@@ -308,13 +299,9 @@ function scheduleAll() {
     timers.push(id);
   }
 }
-function scheduleInlineReminder(h) {
-  scheduleAll();
-}
+function scheduleInlineReminder(h) { scheduleAll(); }
 
-document.addEventListener('visibilitychange', () => {
-  if (!document.hidden) scheduleAll();
-});
+document.addEventListener('visibilitychange', () => { if (!document.hidden) scheduleAll(); });
 
 // PWA install prompt
 let deferredPrompt = null;
@@ -331,5 +318,4 @@ window.addEventListener('beforeinstallprompt', (e) => {
   }, { once:true });
 });
 
-// Initial schedule
 scheduleAll();
