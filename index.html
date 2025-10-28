@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Smart Habit Tracker</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#0ea5e9">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+  <script>
+    // Register service worker
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', async () => {
+        try {
+          await navigator.serviceWorker.register('/sw.js');
+        } catch (e) { console.error('SW registration failed', e); }
+      });
+    }
+  </script>
+</head>
+<body>
+  <header class="app-header">
+    <h1>Smart Habit Tracker</h1>
+    <button id="installBtn" class="btn secondary" hidden>Install</button>
+  </header>
+
+  <main class="container">
+    <section class="card">
+      <h2>Today</h2>
+      <div id="todayStats" class="grid"></div>
+    </section>
+
+    <section class="card">
+      <h2>Habits</h2>
+      <div id="habitsList" class="list"></div>
+      <button id="addHabitBtn" class="btn">+ Add Habit</button>
+    </section>
+
+    <section class="card">
+      <h2>Study Rotation (Weekly)</h2>
+      <div id="studyList" class="list"></div>
+      <button id="addStudyBtn" class="btn">+ Add Subject</button>
+    </section>
+
+    <section class="card">
+      <h2>Settings</h2>
+      <div class="settings">
+        <label>Wake: <input id="wakeTime" type="time"></label>
+        <label>Sleep: <input id="sleepTime" type="time"></label>
+        <button id="saveTimes" class="btn small">Save Times</button>
+      </div>
+      <div class="settings">
+        <button id="enableNotifs" class="btn secondary small">Enable Notifications</button>
+        <small>Note: iOS web apps cannot run timers in the background without Push. Notifications will work while the app is open.</small>
+      </div>
+    </section>
+  </main>
+
+  <template id="habitTpl">
+    <div class="habit">
+      <div class="row">
+        <div class="title"></div>
+        <div class="meta"></div>
+      </div>
+      <div class="progress">
+        <div class="bar"></div>
+      </div>
+      <div class="row">
+        <button class="btn small act">+1</button>
+        <button class="btn ghost small reset">Reset</button>
+      </div>
+      <div class="hint"></div>
+    </div>
+  </template>
+
+  <template id="studyTpl">
+    <div class="habit">
+      <div class="row">
+        <div class="title"></div>
+        <div class="meta"></div>
+      </div>
+      <div class="row">
+        <button class="btn small act">Log Study</button>
+        <button class="btn ghost small reset">Reset week</button>
+      </div>
+      <div class="hint"></div>
+    </div>
+  </template>
+
+  <dialog id="habitDialog">
+    <form method="dialog" class="dialog">
+      <h3>Add/Edit Habit</h3>
+      <label>Name <input id="hName" required /></label>
+      <label>Daily Goal <input id="hGoal" type="number" min="1" value="8" required /></label>
+      <label>Type
+        <select id="hType">
+          <option value="count">Counter (e.g., Water)</option>
+          <option value="interval">Interval (e.g., Stand)</option>
+        </select>
+      </label>
+      <label>Interval minutes (for Interval type) <input id="hInterval" type="number" min="1" value="60" /></label>
+      <menu>
+        <button value="cancel" class="btn ghost">Cancel</button>
+        <button id="saveHabit" value="default" class="btn">Save</button>
+      </menu>
+    </form>
+  </dialog>
+
+  <dialog id="studyDialog">
+    <form method="dialog" class="dialog">
+      <h3>Add/Edit Subject</h3>
+      <label>Subject Name <input id="sName" required /></label>
+      <label>Weekly Goal (sessions) <input id="sGoal" type="number" min="1" value="3" required /></label>
+      <menu>
+        <button value="cancel" class="btn ghost">Cancel</button>
+        <button id="saveStudy" value="default" class="btn">Save</button>
+      </menu>
+    </form>
+  </dialog>
+
+  <footer class="footer">
+    <small>Made for iPhone · Install to Home Screen for the best experience.</small>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
