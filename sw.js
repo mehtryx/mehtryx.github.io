@@ -1,6 +1,5 @@
-
 // Cache-first service worker with relative paths
-const CACHE = 'habit-cache-v2';
+const CACHE = 'habit-cache-v1.0.1';
 const ASSETS = [
   './',
   './index.html',
@@ -16,7 +15,12 @@ self.addEventListener('install', (e) => {
   self.skipWaiting();
 });
 self.addEventListener('activate', (e) => {
-  e.waitUntil(self.clients.claim());
+  e.waitUntil(
+    caches.keys().then(keys => Promise.all(
+      keys.filter(k => k.startsWith('habit-cache-v') && k !== CACHE).map(k => caches.delete(k))
+    ))
+  );
+  self.clients.claim();
 });
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
