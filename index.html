@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Smart Habit Tracker</title>
+  <title>Smart Habit Tracker v1.0.1</title>
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#0ea5e9">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -19,7 +19,7 @@
 </head>
 <body>
   <header class="app-header">
-    <h1>Smart Habit Tracker</h1>
+    <h1>Smart Habit Tracker <span class="badge">v1.0.1</span></h1>
     <button id="installBtn" class="btn secondary" hidden>Install</button>
   </header>
 
@@ -86,8 +86,7 @@
     </div>
   </template>
 
-  <!-- Custom Modal: Add/Edit Habit -->
-  <div id="habitModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="habitModalTitle" hidden>
+  <div id="habitModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="habitModalTitle">
     <div class="modal-backdrop" data-close="habitModal"></div>
     <div class="modal-content">
       <h3 id="habitModalTitle">Add/Edit Habit</h3>
@@ -109,8 +108,7 @@
     </div>
   </div>
 
-  <!-- Custom Modal: Add/Edit Study -->
-  <div id="studyModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="studyModalTitle" hidden>
+  <div id="studyModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="studyModalTitle">
     <div class="modal-backdrop" data-close="studyModal"></div>
     <div class="modal-content">
       <h3 id="studyModalTitle">Add/Edit Subject</h3>
@@ -126,9 +124,11 @@
   </div>
 
   <footer class="footer">
-    <small>Made for iPhone · Install to Home Screen for the best experience.</small>
+    <small>Made for iPhone · Install to Home Screen for the best experience.</small><br>
+    <small class="muted">Build v1.0.1</small>
   </footer>
 
+  <script>window.__APP_VERSION__ = "1.0.1";</script>
   <script src="app.js"></script>
 </body>
 </html>
