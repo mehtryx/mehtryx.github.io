@@ -9,12 +9,10 @@
   <link rel="apple-touch-icon" href="icons/icon-192.png">
   <link rel="stylesheet" href="styles.css">
   <script>
-    // Register service worker
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', async () => {
-        try {
-          await navigator.serviceWorker.register('/sw.js');
-        } catch (e) { console.error('SW registration failed', e); }
+        try { await navigator.serviceWorker.register('./sw.js'); }
+        catch (e) { console.error('SW registration failed', e); }
       });
     }
   </script>
@@ -34,13 +32,13 @@
     <section class="card">
       <h2>Habits</h2>
       <div id="habitsList" class="list"></div>
-      <button id="addHabitBtn" class="btn">+ Add Habit</button>
+      <button id="addHabitBtn" class="btn" type="button">+ Add Habit</button>
     </section>
 
     <section class="card">
       <h2>Study Rotation (Weekly)</h2>
       <div id="studyList" class="list"></div>
-      <button id="addStudyBtn" class="btn">+ Add Subject</button>
+      <button id="addStudyBtn" class="btn" type="button">+ Add Subject</button>
     </section>
 
     <section class="card">
@@ -48,10 +46,10 @@
       <div class="settings">
         <label>Wake: <input id="wakeTime" type="time"></label>
         <label>Sleep: <input id="sleepTime" type="time"></label>
-        <button id="saveTimes" class="btn small">Save Times</button>
+        <button id="saveTimes" class="btn small" type="button">Save Times</button>
       </div>
       <div class="settings">
-        <button id="enableNotifs" class="btn secondary small">Enable Notifications</button>
+        <button id="enableNotifs" class="btn secondary small" type="button">Enable Notifications</button>
         <small>Note: iOS web apps cannot run timers in the background without Push. Notifications will work while the app is open.</small>
       </div>
     </section>
@@ -67,8 +65,8 @@
         <div class="bar"></div>
       </div>
       <div class="row">
-        <button class="btn small act">+1</button>
-        <button class="btn ghost small reset">Reset</button>
+        <button class="btn small act" type="button">+1</button>
+        <button class="btn ghost small reset" type="button">Reset</button>
       </div>
       <div class="hint"></div>
     </div>
@@ -81,43 +79,51 @@
         <div class="meta"></div>
       </div>
       <div class="row">
-        <button class="btn small act">Log Study</button>
-        <button class="btn ghost small reset">Reset week</button>
+        <button class="btn small act" type="button">Log Study</button>
+        <button class="btn ghost small reset" type="button">Reset week</button>
       </div>
       <div class="hint"></div>
     </div>
   </template>
 
-  <dialog id="habitDialog">
-    <form method="dialog" class="dialog">
-      <h3>Add/Edit Habit</h3>
-      <label>Name <input id="hName" required /></label>
-      <label>Daily Goal <input id="hGoal" type="number" min="1" value="8" required /></label>
-      <label>Type
-        <select id="hType">
-          <option value="count">Counter (e.g., Water)</option>
-          <option value="interval">Interval (e.g., Stand)</option>
-        </select>
-      </label>
-      <label>Interval minutes (for Interval type) <input id="hInterval" type="number" min="1" value="60" /></label>
-      <menu>
-        <button value="cancel" class="btn ghost">Cancel</button>
-        <button id="saveHabit" value="default" class="btn">Save</button>
-      </menu>
-    </form>
-  </dialog>
+  <!-- Custom Modal: Add/Edit Habit -->
+  <div id="habitModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="habitModalTitle" hidden>
+    <div class="modal-backdrop" data-close="habitModal"></div>
+    <div class="modal-content">
+      <h3 id="habitModalTitle">Add/Edit Habit</h3>
+      <div class="modal-body">
+        <label>Name <input id="hName" required /></label>
+        <label>Daily Goal <input id="hGoal" type="number" min="1" value="8" required /></label>
+        <label>Type
+          <select id="hType">
+            <option value="count">Counter (e.g., Water)</option>
+            <option value="interval">Interval (e.g., Stand)</option>
+          </select>
+        </label>
+        <label>Interval minutes (for Interval type) <input id="hInterval" type="number" min="1" value="60" /></label>
+      </div>
+      <div class="modal-actions">
+        <button class="btn ghost" data-close="habitModal" type="button">Cancel</button>
+        <button id="saveHabit" class="btn" type="button">Save</button>
+      </div>
+    </div>
+  </div>
 
-  <dialog id="studyDialog">
-    <form method="dialog" class="dialog">
-      <h3>Add/Edit Subject</h3>
-      <label>Subject Name <input id="sName" required /></label>
-      <label>Weekly Goal (sessions) <input id="sGoal" type="number" min="1" value="3" required /></label>
-      <menu>
-        <button value="cancel" class="btn ghost">Cancel</button>
-        <button id="saveStudy" value="default" class="btn">Save</button>
-      </menu>
-    </form>
-  </dialog>
+  <!-- Custom Modal: Add/Edit Study -->
+  <div id="studyModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="studyModalTitle" hidden>
+    <div class="modal-backdrop" data-close="studyModal"></div>
+    <div class="modal-content">
+      <h3 id="studyModalTitle">Add/Edit Subject</h3>
+      <div class="modal-body">
+        <label>Subject Name <input id="sName" required /></label>
+        <label>Weekly Goal (sessions) <input id="sGoal" type="number" min="1" value="3" required /></label>
+      </div>
+      <div class="modal-actions">
+        <button class="btn ghost" data-close="studyModal" type="button">Cancel</button>
+        <button id="saveStudy" class="btn" type="button">Save</button>
+      </div>
+    </div>
+  </div>
 
   <footer class="footer">
     <small>Made for iPhone · Install to Home Screen for the best experience.</small>
